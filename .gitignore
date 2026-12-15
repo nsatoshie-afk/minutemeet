@@ -1,0 +1,7 @@
+node_modules/
+backend/.env
+backend/data/
+*.log
+# never commit node folders or keys
+minutemeet-nodes/
+**/ckb/key

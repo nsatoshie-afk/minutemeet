@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MinuteMeet: pay your tutor by the minute</title>
+  <meta name="description" content="Live video help where the student pays by the minute and the tutor gets paid every minute, over Fiber Network." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <img src="favicon.svg" alt="" width="28" height="28" />
+      <span>MinuteMeet</span>
+    </a>
+    <nav>
+      <a href="#/" data-nav="student">Find help</a>
+      <a href="#/tutor" data-nav="tutor">Tutor dashboard</a>
+    </nav>
+    <div id="conn" class="conn" title="Connection to the MinuteMeet backend and its two Fiber nodes">
+      <span class="dot"></span><span class="label">Checking…</span>
+    </div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <footer class="footer">
+    <p>
+      <strong>What's real:</strong> every minute is a real Fiber payment on CKB testnet, from the student's node to the tutor's node.
+      <strong>What's demo:</strong> tutor profiles are sample data, the student "wallet" is a demo node we run, and there are no accounts yet.
+    </p>
+    <p class="muted small">
+      Backend: <code id="api-label"></code> · <button class="linkish" id="api-change">change</button>
+    </p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
