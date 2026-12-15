@@ -28,7 +28,7 @@ A student in Lagos needs 12 minutes of help with a calculus question the night b
  Browser (GitHub Pages)                   Our PC (WSL Ubuntu)
  ┌──────────────────────┐   HTTPS   ┌────────────────────────────────────────────┐
  │ MinuteMeet front end │ ────────▶ │ Cloudflare Tunnel ─▶ MinuteMeet backend    │
- │ (plain HTML/JS)      │           │                     (Node.js + Express)    │
+ │ (plain HTML/JS)      │           │                     (Node.js, no packages) │
  └──────────────────────┘           │                       │ JSON-RPC (localhost)│
                                     │          ┌────────────┴───────────┐        │
                                     │   Student fnn node          Tutor fnn node │
@@ -80,7 +80,7 @@ You need Linux, macOS or Windows with WSL (Ubuntu), Node.js 18 or later, `curl` 
    ```
 4. **See their CKB addresses**
    ```bash
-   cd ~/minutemeet/backend && npm install && node scripts/nodes.js status
+   cd ~/minutemeet/backend && node scripts/nodes.js status
    ```
 5. **Fund both addresses** at https://faucet.nervos.org (student: at least 700 CKB, tutor: at least 250 CKB). Run `status` again until both show the CKB on-chain.
 6. **Connect, open a channel, and send one test payment**
@@ -91,7 +91,7 @@ You need Linux, macOS or Windows with WSL (Ubuntu), Node.js 18 or later, `curl` 
    ```
 7. **Start MinuteMeet** and open http://127.0.0.1:8787
    ```bash
-   cp .env.example .env && npm start
+   cp .env.example .env && node src/server.js
    ```
 8. Open the **Tutor dashboard** in a second window to watch payments land.
 
@@ -110,7 +110,7 @@ Then open `https://nsatoshie-afk.github.io/minutemeet/?api=https://<tunnel-addre
 ## Tests
 
 ```bash
-cd backend && npm test
+cd backend && node --test test/*.test.js
 ```
 
 The tests run the payment loop and the HTTP API against **stand-in nodes** (`backend/dev/mock-fnn.js`). They check the app's logic, such as one payment per minute, cap, grace, pause, resume and receipts. They don't prove anything about real Fiber nodes. That's what the demo video and the testnet payment hashes are for.
