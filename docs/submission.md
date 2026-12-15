@@ -45,11 +45,11 @@ Why MinuteMeet fits:
 4. **Referral loop:** tutors earn a small share from the minutes of other tutors they bring in.
 
 ## Hosted product interface
-- Link: https://nsatoshie-afk.github.io/minutemeet/ [check that it opens]
+- Link: https://nsatoshie-afk.github.io/minutemeet/
 - Note for judges: the live demo runs on our own two Fiber testnet nodes, so it only works while they are running. When they aren't, the page says the demo is offline, and the demo video shows the full flow with real payments.
 
 ## Demo video
-[YouTube or file link]
+https://youtu.be/eSTVmc7l4pk
 
 ## Technical breakdown (how it uses Fiber)
 - **Two Fiber nodes (fnn v0.10.1) on CKB testnet**, both run by us: a student node and a tutor node. The student node opens one public channel to the tutor node, funded with 500 testnet CKB. That is the only on-chain transaction for any number of sessions.
@@ -62,8 +62,8 @@ Why MinuteMeet fits:
 - **When money stops** (failed payment, cap reached, or the student switches auto-pay off), the call gets a 15-second grace period, then pauses. Resuming pays the next minute at once. Unpaid invoices are cancelled with `cancel_invoice`.
 - **Balances on screen** come from `list_channels` on each node. The receipt lists every minute's payment hash.
 - **Security:** node RPC listens only on localhost. The browser talks to our backend, never to a node. No keys are in the front end or in the repo. The backend allows browser calls only from our own site, limits request rates, caps every session at 60 minutes and runs one session at a time.
-- **Stack:** Node.js + Express backend, plain HTML/JS front end on GitHub Pages, Jitsi Meet for video, and a Cloudflare Tunnel from the hosted page to the backend.
-- **Code:** https://github.com/nsatoshie-afk/minutemeet [check]
+- **Stack:** Node.js backend with no npm packages (built-in `http` module), plain HTML/JS front end on GitHub Pages, and Jitsi Meet for video.
+- **Code:** https://github.com/nsatoshie-afk/minutemeet
 
 ## What is fully working and what is mocked
 - **Real:** every minute is a real Fiber payment on CKB testnet between two real nodes. Payment status, channel balances and payment hashes come from the nodes. The pause and resume behaviour is driven by real payment results.

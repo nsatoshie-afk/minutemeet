@@ -7,7 +7,7 @@ Built for the *Show Me the Use Case* Fiber Network product hackathon (Nervos / C
 A student in Lagos needs 12 minutes of help with a calculus question the night before an exam. Today she either books (and prepays) a full hour, or a tutor helps on trust and then chases a bank transfer for a week. MinuteMeet removes both problems: the student pays a few CKB at the start of every minute, the tutor sees each payment land in seconds, and when the money stops, the call stops.
 
 - Hosted interface: https://nsatoshie-afk.github.io/minutemeet/ (the live demo only works while our two testnet nodes are running; see "Hosted demo" below)
-- Demo video: *link added at submission*
+- Demo video: https://youtu.be/eSTVmc7l4pk
 
 ## What's real and what's mocked
 
