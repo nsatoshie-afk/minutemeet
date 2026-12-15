@@ -118,3 +118,5 @@ td.mono { word-break: break-all; }
   .topbar, .footer, .no-print { display: none !important; }
   body { background: #fff; }
 }
+.btn.ghost.active { background: var(--ink); color: #fff; }
+[hidden] { display: none !important; }

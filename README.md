@@ -126,3 +126,13 @@ The tests run the payment loop and the HTTP API against **stand-in nodes** (`bac
 ## License
 
 MIT
+
+## Replay of a real session
+
+The hosted page needs our two Fiber nodes to be running for the live demo. When they are off, the page offers a replay of a real session instead, clearly labeled as a replay. It plays back the recorded payment times and payment hashes from `frontend/replay.json`, and shows both node public keys and the channel's funding transaction, which can be checked on the CKB testnet explorer. Nothing is paid while the replay plays.
+
+To record a new one, run a call, then:
+
+```
+cd ~/minutemeet/backend && node scripts/export-replay.js
+```

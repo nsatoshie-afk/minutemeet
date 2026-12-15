@@ -59,6 +59,12 @@
   checkHealth();
   setInterval(checkHealth, 10000);
 
+  // ---------- recorded replay available? ----------
+  const replayReady = fetch('replay.json', { method: 'HEAD', cache: 'no-cache' }).then((r) => r.ok).catch(() => false);
+  function showReplayLinks() {
+    replayReady.then((ok) => ok && document.querySelectorAll('.replay-link').forEach((el) => (el.hidden = false)));
+  }
+
   // ---------- router ----------
   let stopCurrent = () => {};
   function route() {
@@ -72,6 +78,7 @@
     if (parts[0] === 'receipt') return showReceipt(parts[1]);
     if (parts[0] === 'tutor') return showTutor();
     if (parts[0] === 'setup') return showSetup();
+    if (parts[0] === 'replay') return showReplay();
     return showFind();
   }
   window.addEventListener('hashchange', route);
@@ -83,8 +90,9 @@
         <p>MinuteMeet runs on our own two Fiber testnet nodes, so the live demo is only up while they are running.
         The demo video shows the full flow with real payments.</p>
         <p class="small mono">${esc(err.message)}</p>
-        <p><a href="#/setup">Check node status</a></p>
+        <p class="row" style="justify-content:center"><a class="btn replay-link" hidden href="#/replay">Watch a replay of a real testnet session</a><a class="btn ghost" href="#/setup">Check node status</a></p>
       </div>`;
+    showReplayLinks();
   }
 
   // ---------- 1. find an expert ----------
@@ -103,6 +111,7 @@
             <li>Each minute is paid up front over a Fiber payment channel.</li>
             <li>When money stops, the call pauses 15 seconds later.</li>
           </ol>
+          <p class="small replay-link" hidden style="margin:.6rem 0 0"><a href="#/replay">Watch a replay of a real testnet session</a></p>
         </div>
       </section>
       <div class="row" style="justify-content:space-between;margin-bottom:.8rem">
@@ -110,6 +119,7 @@
         <span class="badge">Sample profiles</span>
       </div>
       <div class="grid" id="tutors"><div class="card empty">Loading…</div></div>`;
+    showReplayLinks();
     try {
       const { tutors } = await api('/api/tutors');
       $('#tutors').innerHTML = tutors
@@ -422,6 +432,213 @@
           <button class="btn ghost" onclick="window.print()">Print or save as PDF</button>
         </div>
       </div>`;
+  }
+
+
+  // ---------- replay of a real recorded session ----------
+  // Plays back replay.json, which was exported from a real session on our own two Fiber testnet nodes
+  // (backend/scripts/export-replay.js). Nothing is paid while it plays. Payment times and hashes are recorded;
+  // the pause and end times are worked out from the session's rules (cap reached, then 15 s grace).
+  async function showReplay() {
+    view.innerHTML = `<div class="card empty">Loading replay…</div>`;
+    let r;
+    try {
+      const res = await fetch('replay.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`replay.json not found (${res.status})`);
+      r = await res.json();
+    } catch (e) {
+      view.innerHTML = `<div class="card empty"><h2>No replay recorded yet</h2><p class="small mono">${esc(e.message)}</p></div>`;
+      return;
+    }
+    const s = r.session;
+    const paidList = s.payments.filter((p) => p.status === 'paid');
+    const t0 = s.createdAt;
+    const graceStart = s.pauseReason ? s.startedAt + s.minutesPaid * r.minuteMs : null;
+    const pausedAt = graceStart ? graceStart + r.graceMs : null;
+    let endAt = s.endedAt || (pausedAt ? pausedAt + 4000 : (paidList.length ? paidList[paidList.length - 1].settledAt + 4000 : t0));
+    if (graceStart && s.endedAt && s.endedAt < graceStart) endAt = s.endedAt;
+    const total = endAt - t0;
+    const date = new Date(r.recordedAt);
+
+    view.innerHTML = `
+      <div class="banner warn" style="margin-bottom:.9rem">
+        <strong>Replay.</strong> This is a recording of a real session between our two Fiber nodes on CKB testnet,
+        recorded ${esc(date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}. Nothing is being paid right now.
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:.8rem">
+        <h1 style="margin:0">Session with ${esc(s.tutor.name)}</h1>
+        <div class="row small" id="speeds">
+          <span class="muted">Speed</span>
+          <button class="btn ghost" data-speed="1">1x</button>
+          <button class="btn ghost" data-speed="4">4x</button>
+          <button class="btn ghost" data-speed="10">10x</button>
+          <button class="btn ghost" data-speed="restart">Restart</button>
+          <button class="btn ghost" data-speed="end">Skip to receipt</button>
+        </div>
+      </div>
+      <div class="call">
+        <div>
+          <div class="video" id="video"><div class="overlay"><div>
+            <div class="avatar" style="margin:0 auto .6rem;width:64px;height:64px;font-size:1.6rem">${esc(s.tutor.avatar)}</div>
+            <h2>Video is not part of the replay</h2>
+            <p>In the live app this area is the Jitsi video call.<br>The payments on the right are the real ones from this session.</p>
+          </div></div></div>
+          <p class="small muted" id="speednote"></p>
+        </div>
+        <aside class="card meter">
+          <div id="banner"></div>
+          <div class="big-numbers">
+            <div><div class="label">Time</div><div class="stat" id="elapsed">00:00</div></div>
+            <div><div class="label">Paid</div><div class="stat" id="paid">0 <small>CKB</small></div></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between"><span class="label">Spending cap</span><span class="small" id="capinfo"></span></div>
+            <div class="bar"><span id="capbar" style="width:0"></span></div>
+          </div>
+          <div class="small" id="next"></div>
+          <div>
+            <div class="label" style="margin-bottom:.35rem">Payments on Fiber (recorded)</div>
+            <ul class="feed" id="feed"></ul>
+          </div>
+        </aside>
+      </div>
+      <div id="replay-receipt"></div>`;
+
+    const rate = Number(s.ratePerMinuteCkb);
+    const fmtCkb = (n) => String(Math.round(n * 1e8) / 1e8);
+    let speed = 4;
+    let vt = 0; // replay time in ms since t0
+    let last = performance.now();
+    let done = false;
+    const seen = new Set();
+
+    function setSpeed(x) {
+      speed = x;
+      document.querySelectorAll('#speeds [data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === String(x)));
+      $('#speednote').textContent = speed === 1 ? 'Playing at real speed.' : `Playing at ${speed}x speed. Each paid minute in the recording was ${Math.round(r.minuteMs / 1000)} seconds long.`;
+    }
+
+    function render() {
+      const now = t0 + vt;
+      const paidNow = paidList.filter((p) => p.settledAt <= now);
+      const minutesPaid = paidNow.length;
+      let status = 'starting';
+      if (s.startedAt && now >= s.startedAt) status = 'live';
+      if (graceStart && now >= graceStart) status = 'grace';
+      if (pausedAt && now >= pausedAt) status = 'paused';
+      if (s.endedAt && now >= s.endedAt) status = 'ended';
+
+      const callEnd = Math.min(now, s.endedAt || Infinity, pausedAt || Infinity);
+      $('#elapsed').textContent = s.startedAt && now >= s.startedAt ? fmtTime(callEnd - s.startedAt) : '00:00';
+      $('#paid').innerHTML = `${esc(fmtCkb(minutesPaid * rate))} <small>CKB</small>`;
+      $('#capinfo').textContent = `${minutesPaid} of ${s.capMinutes} min · ${fmtCkb(s.capMinutes * rate)} CKB`;
+      $('#capbar').style.width = `${Math.min(100, (minutesPaid / s.capMinutes) * 100)}%`;
+
+      const reasons = { cap_reached: 'Spending cap reached.', payment_failed: 'The last payment did not go through.', student_stopped: 'The student stopped paying.' };
+      const banner = $('#banner');
+      if (status === 'starting') banner.innerHTML = `<div class="banner warn">Paying minute 1…</div>`;
+      else if (status === 'live') banner.innerHTML = `<div class="banner ok">Live. Minute ${minutesPaid} is paid.</div>`;
+      else if (status === 'grace') banner.innerHTML = `<div class="banner warn">${esc(reasons[s.pauseReason] || 'Payment stopped.')} Pausing in ${Math.max(0, Math.ceil((pausedAt - now) / 1000))}s.</div>`;
+      else if (status === 'paused') banner.innerHTML = `<div class="banner bad">Call paused. ${esc(reasons[s.pauseReason] || '')} The tutor was paid for every minute.</div>`;
+      else banner.innerHTML = `<div class="banner">Call ended.</div>`;
+
+      const next = $('#next');
+      if (status === 'live') {
+        const paidUntil = s.startedAt + minutesPaid * r.minuteMs;
+        const pending = s.payments.find((p) => p.startedAt <= now && !(p.settledAt && p.settledAt <= now) && p.status === 'paid');
+        next.innerHTML = pending
+          ? `<span class="pill pending">paying</span> Paying the next minute now…`
+          : minutesPaid < s.capMinutes
+          ? `Next payment of ${esc(s.ratePerMinuteCkb)} CKB in <strong>${fmtTime(paidUntil - now)}</strong>`
+          : `Paid time left: <strong>${fmtTime(paidUntil - now)}</strong>`;
+      } else next.textContent = '';
+
+      $('#feed').innerHTML = s.payments
+        .filter((p) => p.startedAt <= now)
+        .slice()
+        .reverse()
+        .map((p) => {
+          const settled = p.settledAt && p.settledAt <= now;
+          const st = settled ? 'paid' : p.status === 'failed' ? 'failed' : 'pending';
+          const key = `${p.minute}-${st}`;
+          const fresh = !seen.has(key) && st === 'paid';
+          seen.add(key);
+          return `<li class="${fresh ? 'fresh' : ''}">
+            <span class="pill ${st === 'paid' ? '' : st}">${st === 'paid' ? 'PAID' : st.toUpperCase()}</span>
+            <span><strong>Minute ${p.minute}</strong> · ${esc(p.amountCkb)} CKB${settled && p.latencyMs ? ` · ${(p.latencyMs / 1000).toFixed(1)}s` : ''}<div class="hash mono" title="${esc(p.paymentHash || '')}">${esc(settled && p.paymentHash ? short(p.paymentHash) : '')}</div></span>
+            <span class="small muted">${settled ? clock(p.settledAt) : ''}</span>
+          </li>`;
+        })
+        .join('');
+
+      if (vt >= total && !done) finish();
+    }
+
+    function finish() {
+      done = true;
+      const n = r.nodes;
+      const tx = n && n.channel && n.channel.fundingTx;
+      $('#replay-receipt').innerHTML = `
+        <div class="card" style="margin-top:1.2rem">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0 0 .6rem">What actually happened</h2>
+            <span class="badge real">Real Fiber testnet payments</span>
+          </div>
+          <div class="dash-top">
+            <div><div class="label">Minutes paid</div><div class="stat">${s.minutesPaid}</div></div>
+            <div><div class="label">Total paid</div><div class="stat">${esc(s.totalPaidCkb)} <small>CKB</small></div></div>
+            <div><div class="label">Rate</div><div class="stat">${esc(s.ratePerMinuteCkb)} <small>CKB / min</small></div></div>
+          </div>
+          <table>
+            <thead><tr><th>Minute</th><th>Amount</th><th>Payment hash</th><th>Time to settle</th></tr></thead>
+            <tbody>${paidList
+              .map((p) => `<tr><td>${p.minute}</td><td>${esc(p.amountCkb)} CKB</td><td class="mono">${esc(p.paymentHash)}</td><td>${p.latencyMs ? (p.latencyMs / 1000).toFixed(1) + 's' : ''}${p.tutorInvoiceStatus ? `<div class="small muted">tutor invoice: ${esc(p.tutorInvoiceStatus)}</div>` : ''}</td></tr>`)
+              .join('')}</tbody>
+          </table>
+          ${n ? `<table style="margin-top:1rem">
+            <tr><th>Fiber node software</th><td>fnn ${esc(n.fiberVersion)}</td></tr>
+            <tr><th>Student node public key</th><td class="mono">${esc(n.studentNodePubkey)}</td></tr>
+            <tr><th>Tutor node public key</th><td class="mono">${esc(n.tutorNodePubkey)}</td></tr>
+            ${tx ? `<tr><th>Channel funding transaction</th><td class="mono"><a href="https://testnet.explorer.nervos.org/transaction/${esc(tx)}" target="_blank" rel="noopener">${esc(tx)}</a></td></tr>` : ''}
+          </table>` : ''}
+          <p class="small muted">Each minute was a separate off-chain Fiber payment from the student node to the tutor node, confirmed as Paid on the tutor's side.
+          Off-chain payments don't show up on the CKB explorer one by one; the channel they ran through ${tx ? 'was opened by the funding transaction above, which does' : 'was opened on-chain'}.
+          Payment times and hashes are recorded; the pause time is worked out from the app's rules (cap reached, then a ${Math.round(r.graceMs / 1000)} second grace period).</p>
+          <div class="row no-print"><a class="btn" href="#/">Back to MinuteMeet</a><button class="btn ghost" data-again>Play again</button></div>
+        </div>`;
+      $('#replay-receipt [data-again]').addEventListener('click', restart);
+    }
+
+    function restart() {
+      vt = 0;
+      done = false;
+      seen.clear();
+      $('#replay-receipt').innerHTML = '';
+      render();
+    }
+
+    $('#speeds').addEventListener('click', (ev) => {
+      const v = ev.target.dataset && ev.target.dataset.speed;
+      if (!v) return;
+      if (v === 'restart') return restart();
+      if (v === 'end') {
+        vt = total;
+        render();
+        $('#replay-receipt').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      setSpeed(Number(v));
+    });
+
+    setSpeed(4);
+    render();
+    const tick = setInterval(() => {
+      const t = performance.now();
+      if (!done) vt = Math.min(total, vt + (t - last) * speed);
+      last = t;
+      render();
+    }, 200);
+    stopCurrent = () => clearInterval(tick);
   }
 
   // ---------- 5. tutor dashboard ----------
