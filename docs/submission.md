@@ -46,7 +46,7 @@ Why MinuteMeet fits:
 
 ## Hosted product interface
 - Link: https://nsatoshie-afk.github.io/minutemeet/
-- Note for judges: the live demo runs on our own two Fiber testnet nodes, so it only works while they are running. When they aren't, the page says the demo is offline, and the demo video shows the full flow with real payments.
+- Note for judges: the live demo runs on our own two Fiber testnet nodes, so it only works while they are running. When they aren't, the page offers a clearly labeled replay of a real testnet session (2 minutes, 8 CKB, both payment hashes, and the channel's funding transaction on the CKB testnet explorer). The demo video shows the full flow live.
 
 ## Demo video
 https://youtu.be/eSTVmc7l4pk

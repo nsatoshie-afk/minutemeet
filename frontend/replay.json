@@ -1,0 +1,62 @@
+{
+ "kind": "minutemeet-replay",
+ "network": "Fiber on CKB testnet",
+ "recordedAt": 1797375044838,
+ "minuteMs": 60000,
+ "graceMs": 15000,
+ "session": {
+  "id": "c0440da069f3",
+  "tutor": {
+   "id": "grace",
+   "name": "Grace Mensah",
+   "subject": "Solidity & smart contracts",
+   "avatar": "GM"
+  },
+  "ratePerMinuteCkb": "4",
+  "capMinutes": 2,
+  "minutesPaid": 2,
+  "totalPaidCkb": "8",
+  "status": "ended",
+  "pauseReason": "cap_reached",
+  "endReason": "student_ended",
+  "createdAt": 1797375044263,
+  "startedAt": 1797375044838,
+  "endedAt": 1797375187649,
+  "payments": [
+   {
+    "minute": 1,
+    "status": "paid",
+    "amountCkb": "4",
+    "feeCkb": "0",
+    "paymentHash": "0x45a46ac3d6eb551e03eb590d36c140c87a75bafc0a562dbe0f29dc4801a7f8f1",
+    "tutorInvoiceStatus": "Paid",
+    "startedAt": 1797375044272,
+    "settledAt": 1797375044837,
+    "latencyMs": 565
+   },
+   {
+    "minute": 2,
+    "status": "paid",
+    "amountCkb": "4",
+    "feeCkb": "0",
+    "paymentHash": "0x615cce2b923111031553a220a6058da395232f7ccfacae5f86574851b1307390",
+    "tutorInvoiceStatus": "Paid",
+    "startedAt": 1797375104840,
+    "settledAt": 1797375105427,
+    "latencyMs": 587
+   }
+  ]
+ },
+ "nodes": {
+  "fiberVersion": "0.10.1",
+  "studentNodePubkey": "02e85ae6f76920aa0ddf0a54fb5d55a1fd374f992889978f0acade67bff7314848",
+  "tutorNodePubkey": "02d622c25fd5c57530a9e3c6d779980e168afc3367f738aa5691d8bdc7d968d0c0",
+  "channel": {
+   "state": "ChannelReady",
+   "fundingTx": "0xf30a04dd0b9ce185e222d8db77c0e49022da471359d656dc94b9489bcaffd07c",
+   "studentBalanceCkb": "375",
+   "tutorBalanceCkb": "25",
+   "readAt": 1797378281629
+  }
+ }
+}
