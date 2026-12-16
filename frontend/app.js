@@ -83,15 +83,19 @@
   }
   window.addEventListener('hashchange', route);
 
-  function offline(err) {
-    view.innerHTML = `
+  function offlineCard(err) {
+    return `
       <div class="card empty">
-        <h2>The live demo backend isn't reachable right now</h2>
-        <p>MinuteMeet runs on our own two Fiber testnet nodes, so the live demo is only up while they are running.
-        The demo video shows the full flow with real payments.</p>
-        <p class="small mono">${esc(err.message)}</p>
+        <h2>The live demo is off right now</h2>
+        <p>MinuteMeet runs on our own two Fiber testnet nodes, so live calls only work while our PC and nodes are on.
+        You can watch a replay of a real session from those nodes, or the demo video, which shows the full flow live.</p>
         <p class="row" style="justify-content:center"><a class="btn replay-link" hidden href="#/replay">Watch a replay of a real testnet session</a><a class="btn ghost" href="#/setup">Check node status</a></p>
+        <p class="small muted">Details: ${esc(err.message)}</p>
       </div>`;
+  }
+
+  function offline(err) {
+    view.innerHTML = offlineCard(err);
     showReplayLinks();
   }
 
@@ -100,7 +104,7 @@
     view.innerHTML = `
       <section class="hero">
         <div>
-          <span class="badge real">Live on Fiber testnet</span>
+          <span class="badge real">Runs on Fiber testnet</span>
           <h1>Get unstuck in 10 minutes. Pay only for the minutes you use.</h1>
           <p>Short video sessions with tutors and freelancers. You pay a little every minute, and your tutor gets it instantly. No invoice chasing, no paying for an hour you didn't need.</p>
         </div>
@@ -139,7 +143,9 @@
         )
         .join('');
     } catch (e) {
-      offline(e);
+      // Keep the product explanation visible and put the offline note where the tutor list goes.
+      $('#tutors').outerHTML = offlineCard(e);
+      showReplayLinks();
     }
   }
 

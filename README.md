@@ -6,8 +6,30 @@ Built for the *Show Me the Use Case* Fiber Network product hackathon (Nervos / C
 
 A student in Lagos needs 12 minutes of help with a calculus question the night before an exam. Today she either books (and prepays) a full hour, or a tutor helps on trust and then chases a bank transfer for a week. MinuteMeet removes both problems: the student pays a few CKB at the start of every minute, the tutor sees each payment land in seconds, and when the money stops, the call stops.
 
-- Hosted interface: https://nsatoshie-afk.github.io/minutemeet/ (the live demo only works while our two testnet nodes are running; see "Hosted demo" below)
+- Hosted interface: https://nsatoshie-afk.github.io/minutemeet/ (live calls only work while our two testnet nodes are running; otherwise it plays a labeled replay of a real session, see "Hosted demo" below)
 - Demo video: https://youtu.be/eSTVmc7l4pk
+
+## Proof it runs on Fiber testnet
+
+Everything below came from our own two `fnn` v0.10.1 nodes on CKB testnet on 15 December 2026.
+
+| What | Value |
+|---|---|
+| Channel funding transaction (on-chain) | [`0xf30a04dd…caffd07c`](https://testnet.explorer.nervos.org/transaction/0xf30a04dd0b9ce185e222d8db77c0e49022da471359d656dc94b9489bcaffd07c) |
+| Student node public key | `02e85ae6f76920aa0ddf0a54fb5d55a1fd374f992889978f0acade67bff7314848` |
+| Tutor node public key | `02d622c25fd5c57530a9e3c6d779980e168afc3367f738aa5691d8bdc7d968d0c0` |
+| Recorded session | 2 minutes with the sample tutor "Grace", 4 CKB per minute, 8 CKB in total, call paused at the 2-minute cap |
+| Minute 1 payment hash | `0x45a46ac3d6eb551e03eb590d36c140c87a75bafc0a562dbe0f29dc4801a7f8f1` (settled in 0.57 s) |
+| Minute 2 payment hash | `0x615cce2b923111031553a220a6058da395232f7ccfacae5f86574851b1307390` (settled in 0.59 s) |
+| Channel balance after all our test calls | student 375 CKB, tutor 25 CKB |
+
+The per-minute payments are off-chain, so they don't appear one by one on the explorer. Only the channel's funding transaction does.
+
+| A live call at the spending cap | The replay of the recorded session on the hosted page |
+|---|---|
+| ![Live call meter showing two paid minutes](docs/img/live-call-meter.png) | ![Replay receipt with payment hashes and node keys](docs/img/replay-receipt.png) |
+
+The left screenshot is from a different live call that same evening, so its payment hashes differ from the table.
 
 ## What's real and what's mocked
 
@@ -27,7 +49,7 @@ A student in Lagos needs 12 minutes of help with a calculus question the night b
 ```
  Browser (GitHub Pages)                   Our PC (WSL Ubuntu)
  ┌──────────────────────┐   HTTPS   ┌────────────────────────────────────────────┐
- │ MinuteMeet front end │ ────────▶ │ Cloudflare Tunnel ─▶ MinuteMeet backend    │
+ │ MinuteMeet front end │ ────────▶ │ (tunnel, optional) ─▶ MinuteMeet backend   │
  │ (plain HTML/JS)      │           │                     (Node.js, no packages) │
  └──────────────────────┘           │                       │ JSON-RPC (localhost)│
                                     │          ┌────────────┴───────────┐        │
@@ -69,7 +91,7 @@ You need Linux, macOS or Windows with WSL (Ubuntu), Node.js 18 or later, `curl` 
    curl -L -o fnn.tar.gz https://github.com/nervosnetwork/fiber/releases/download/v0.10.1/fnn_v0.10.1-x86_64-linux-portable.tar.gz
    tar -xzf fnn.tar.gz && ./fnn --version
    ```
-2. **Get this repo and make two nodes** (student and tutor, each with its own new key)
+2. **Get this repo and make two nodes** (student and tutor, each with its own new key). These scripts do the same steps we ran by hand on our PC; the scripts themselves haven't been run end to end.
    ```bash
    cd ~ && git clone https://github.com/nsatoshie-afk/minutemeet.git
    cd ~/minutemeet && bash node-setup/setup-nodes.sh
@@ -99,13 +121,15 @@ Stop the nodes with `bash node-setup/stop-nodes.sh`.
 
 ## Hosted demo
 
-The front end is a static site on GitHub Pages. To make it reach the backend on our PC we run a free Cloudflare quick tunnel:
+The front end is a static site on GitHub Pages: https://nsatoshie-afk.github.io/minutemeet/
+
+The Fiber nodes and backend run on our own PC, because the hackathon has no shared public node. So the live demo only works while that PC is on. When it's off, the hosted page offers a **replay of a real session** instead. The replay is clearly labeled and nothing is paid while it plays. It uses the recorded payment times and hashes in `frontend/replay.json`, and the pause time is worked out from the app's rules. To record a new one after a call, run `cd ~/minutemeet/backend && node scripts/export-replay.js`.
+
+To open the hosted page against the live backend, you can expose it with a free Cloudflare quick tunnel and add `?api=<tunnel address>` to the page address. We didn't use a tunnel during the hackathon; the demo video shows the live flow.
 
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8787
 ```
-
-Then open `https://nsatoshie-afk.github.io/minutemeet/?api=https://<tunnel-address>.trycloudflare.com`. When our PC is off, the hosted page says the demo backend is offline. The demo video shows the full flow with real testnet payments.
 
 ## Tests
 
@@ -126,13 +150,3 @@ The tests run the payment loop and the HTTP API against **stand-in nodes** (`bac
 ## License
 
 MIT
-
-## Replay of a real session
-
-The hosted page needs our two Fiber nodes to be running for the live demo. When they are off, the page offers a replay of a real session instead, clearly labeled as a replay. It plays back the recorded payment times and payment hashes from `frontend/replay.json`, and shows both node public keys and the channel's funding transaction, which can be checked on the CKB testnet explorer. Nothing is paid while the replay plays.
-
-To record a new one, run a call, then:
-
-```
-cd ~/minutemeet/backend && node scripts/export-replay.js
-```

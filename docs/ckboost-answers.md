@@ -13,6 +13,8 @@ N/A, I'm building MinuteMeet alone.
 
 [YOU: one or two lines on what you bring, for example what you study and what you've built before. If someone helped you test it or gave feedback, name them and what they did.]
 
+[YOU: the rules say a team is needed for post-hackathon support, and there's a Best Team prize. If a friend could join (they don't need to code: someone to recruit tutors, or a tutor themselves), name them and what they'd do. If not, keep N/A.]
+
 ## 2. Team name
 
 MinuteMeet
@@ -87,7 +89,9 @@ All of this is technical validation on testnet. I have no real users yet.
 - I ran my own two Fiber nodes (fnn v0.10.1) on CKB testnet, a student node and a tutor node, funded with testnet CKB from the faucet.
 - I opened a payment channel between them with 500 testnet CKB.
 - My first test payment of 1 CKB completed in about 0.5 seconds, and the tutor's invoice showed as Paid.
-- I ran a full call in the app with a 2-minute cap at 4 CKB per minute. Both minutes were paid over Fiber (about 0.6 seconds each), the call paused at the cap, and the receipt lists both payment hashes. The hosted page has a replay of that session, and the demo video shows it live.
+- I ran full calls in the app. In the recorded one, the cap was 2 minutes at 4 CKB per minute. Both minutes were paid over Fiber (0.57 and 0.59 seconds), the call paused at the cap, and the receipt lists both payment hashes. The hosted page has a replay of that session, and the demo video shows a call live.
+- After all my test calls, the channel showed 375 CKB on the student side and 25 CKB on the tutor side, so 25 CKB moved to the tutor node one payment at a time.
+- The channel's funding transaction can be checked on the CKB testnet explorer (link in the README).
 
 [YOU: if you let a friend try it, or show it to tutors before submitting, add who and what they said.]
 
@@ -144,6 +148,38 @@ Fiber is what makes per-minute billing possible. Paying a few CKB sixty times an
 **Key risks:**
 - **Holding funds:** in the demo I run the student's node, which would mean holding users' money in production. Letting students use their own wallet removes that.
 - **Price risk:** CKB's price can move during a session, which is why stablecoin pricing is on the roadmap.
+- **Getting money in:** most students I'm targeting don't hold CKB or have a Fiber wallet. How they top up, for example from a bank transfer, is the biggest open question for real users, and I haven't solved it yet.
 - **Regulation:** taking a fee on payments between people may count as a payment service, and tutors earning money may have tax duties. Rules differ by country. [YOU: name the countries you'd launch in first, for example Nigeria.] I'd need advice from a lawyer who knows payments and crypto rules there before launching with real money.
 - **Safety:** live video between strangers, some of them possibly under 18, needs reporting, tutor checks and clear rules before any public launch.
 - **Video provider:** the free video service isn't for production use.
+
+---
+
+# Before you paste: claim check (don't paste this part)
+
+How sure we are of each claim in the answers above.
+
+| Claim | Status | Where it comes from |
+|---|---|---|
+| Two own nodes, fnn v0.10.1, CKB testnet, faucet-funded | VERIFIED | Your terminal output on Dec 15 |
+| 500 CKB channel opened | VERIFIED | `open_channel` result and `list_channels` on Dec 15 |
+| 1 CKB test payment in about 0.5 s, tutor invoice Paid | VERIFIED | Your terminal output on Dec 15 |
+| 2-minute call: 2 payments of 4 CKB in 0.57 s and 0.59 s, paused at cap | VERIFIED | Your session export and screenshot |
+| Channel at 375 / 25 CKB after test calls | VERIFIED | Your session export (read from the nodes) |
+| Funding transaction shows on the testnet explorer | NEEDS VALIDATION | Open the link in the README once and check it loads |
+| Demo video plays for others and shows the payments landing | NEEDS VALIDATION | Open it in a private window |
+| 2,243,816 JAMB candidates for 2026 | VERIFIED (source) | Nairametrics, 2 March 2026 |
+| 60 minutes of paid help per student per year; $0.05 per minute | ASSUMED | Our guess. Replace with real local prices if you know them |
+| 30% reachable online (SAM), 1% share in year one (SOM) | ASSUMED | Our guess |
+| Informal tutoring is paid by transfer, late payments are common | ASSUMED until you add your own experience | Fill the [YOU] in answer 4 |
+| Students rarely need a full hour | NEEDS VALIDATION | Ask 3 to 5 students |
+| Tutors would accept a 5% fee | NEEDS VALIDATION | Ask 2 tutors |
+| Other sites already charge per-minute calls by card | NEEDS VALIDATION | Check one or two yourself and name them, or delete the line |
+| Students will come back without free minutes | ASSUMED | Measure after launch |
+| Taking a fee on payments may need a licence | NEEDS VALIDATION | Legal advice before real money |
+
+Which answers the judges' criteria lean on most:
+- **Market viability:** answers 7, 9 and 10. Real quotes from people you asked would help these the most.
+- **Relevance to Fiber:** answers 13 and 14.
+- **Functional completeness and technical soundness:** answers 10 and 14.
+- **Documentation quality:** the README, which now has a proof section with the funding transaction, node keys and payment hashes.
